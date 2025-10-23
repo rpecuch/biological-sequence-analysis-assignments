@@ -1,0 +1,45 @@
+name	taxonomy_id	taxonomy_lvl	kraken_assigned_reads	added_reads	new_est_reads	fraction_total_reads
+Homo sapiens	9606	S	2947	2112	5059	0.98520
+Pan troglodytes	9598	S	1	0	1	0.00019
+Pongo abelii	9601	S	2	0	2	0.00039
+Nomascus leucogenys	61853	S	2	0	2	0.00039
+Colobus angolensis	54131	S	1	0	1	0.00019
+Macaca mulatta	9544	S	1	0	1	0.00019
+Theropithecus gelada	9565	S	1	0	1	0.00019
+Cebus imitator	2715852	S	4	0	4	0.00078
+Callithrix jacchus	9483	S	2	0	2	0.00039
+Aotus nancymaae	37293	S	1	0	1	0.00019
+Carlito syrichta	1868482	S	4	0	4	0.00078
+Otolemur garnettii	30611	S	3	0	3	0.00058
+Microcebus murinus	30608	S	2	0	2	0.00039
+Apodemus sylvaticus	10129	S	5	0	5	0.00097
+Mus musculus	10090	S	1	0	1	0.00019
+Onychomys torridus	38674	S	2	0	2	0.00039
+Heterocephalus glaber	10181	S	2	0	2	0.00039
+Perognathus longimembris	38669	S	1	0	1	0.00019
+Ochotona princeps	9978	S	1	0	1	0.00019
+Tupaia chinensis	246437	S	2	0	2	0.00039
+Cynocephalus volans	110931	S	2	0	2	0.00039
+Miniopterus natalensis	291302	S	1	0	1	0.00019
+Erinaceus europaeus	9365	S	2	0	2	0.00039
+Suncus etruscus	109475	S	1	0	1	0.00019
+Mustela lutreola	9666	S	1	0	1	0.00019
+Lutra lutra	9657	S	1	0	1	0.00019
+Felis catus	9685	S	2	0	2	0.00039
+Balaenoptera acutorostrata	9767	S	2	0	2	0.00039
+Ceratotherium simum	9807	S	2	0	2	0.00039
+Echinops telfairi	9371	S	1	0	1	0.00019
+Elephantulus edwardii	28737	S	1	0	1	0.00019
+Myiozetetes cayanensis	478635	S	2	0	2	0.00039
+Colius striatus	57412	S	1	0	1	0.00019
+Numida meleagris	8996	S	1	0	1	0.00019
+Apteryx mantelli	2696672	S	1	0	1	0.00019
+Pygocentrus nattereri	42514	S	1	0	1	0.00019
+Athalia sp. tH3	1518612	S	1	0	1	0.00019
+Ziziphus jujuba	326968	S	1	0	1	0.00019
+Gossypium hirsutum	3635	S	1	0	1	0.00019
+Photobacterium profundum	74109	S	1	0	1	0.00019
+Shewanella putrefaciens	24	S	1	6	7	0.00136
+Sphingomonas hengshuiensis	1609977	S	1	0	1	0.00019
+Microvirgula aerodenitrificans	57480	S	1	0	1	0.00019
+LNras*SN acutely transforming retrovirus	768789	S	2	0	2	0.00039

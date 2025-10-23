@@ -1,0 +1,40 @@
+name	taxonomy_id	taxonomy_lvl	kraken_assigned_reads	added_reads	new_est_reads	fraction_total_reads
+Homo sapiens	9606	S	2336	1986	4322	0.98834
+Gorilla gorilla	9593	S	1	0	1	0.00023
+Pan troglodytes	9598	S	1	0	1	0.00023
+Pongo abelii	9601	S	3	0	3	0.00069
+Macaca mulatta	9544	S	2	0	2	0.00046
+Chlorocebus sabaeus	60711	S	1	0	1	0.00023
+Callithrix jacchus	9483	S	1	0	1	0.00023
+Sapajus apella	9515	S	1	0	1	0.00023
+Aotus nancymaae	37293	S	1	0	1	0.00023
+Microcebus murinus	30608	S	2	0	2	0.00046
+Otolemur garnettii	30611	S	1	0	1	0.00023
+Onychomys torridus	38674	S	1	0	1	0.00023
+Jaculus jaculus	51337	S	1	0	1	0.00023
+Heterocephalus glaber	10181	S	2	0	2	0.00046
+Ochotona princeps	9978	S	1	0	1	0.00023
+Neogale vison	452646	S	1	0	1	0.00023
+Felis catus	9685	S	2	0	2	0.00046
+Leopardus geoffroyi	46844	S	1	0	1	0.00023
+Balaenoptera acutorostrata	9767	S	4	0	4	0.00091
+Bos mutus	72004	S	1	0	1	0.00023
+Erinaceus europaeus	9365	S	1	0	1	0.00023
+Miniopterus natalensis	291302	S	1	0	1	0.00023
+Ceratotherium simum	9807	S	2	0	2	0.00046
+Callorhinchus milii	7868	S	1	0	1	0.00023
+Timema genevievae	629358	S	1	0	1	0.00023
+Timema cristinae	61476	S	1	0	1	0.00023
+Timema poppense	170557	S	1	0	1	0.00023
+Ruditapes philippinarum	129788	S	1	0	1	0.00023
+Helianthus annuus	4232	S	2	0	2	0.00046
+Gossypium hirsutum	3635	S	1	0	1	0.00023
+Panicum virgatum	38727	S	1	0	1	0.00023
+Naegleria fowleri	5763	S	1	0	1	0.00023
+Pseudomonas eucalypticola	2599595	S	1	0	1	0.00023
+Bordetella avium	521	S	1	0	1	0.00023
+Rhodococcus sp. PBTS 1	1653478	S	1	0	1	0.00023
+Frankia casuarinae	106370	S	1	0	1	0.00023
+Chlamydia avium	1457141	S	1	0	1	0.00023
+LNras*SN acutely transforming retrovirus	768789	S	2	0	2	0.00046
+synthetic construct	32630	S	1	0	1	0.00023

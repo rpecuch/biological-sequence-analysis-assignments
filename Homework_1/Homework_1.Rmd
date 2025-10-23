@@ -1,0 +1,392 @@
+---
+title: "RBIF-109 Homework 1"
+author: "Rita Pecuch"
+date: '`r Sys.Date()`'
+output: html_document
+---
+
+To execute the code blocks in this file, the following software installations are required: R, RStudio, and Python. To ensure that all necessary R and Python packages are installed, the first code block of the raw RMarkdown file should be run, which is not displayed in the knitted HTML file. To execute any block of code, the raw RMarkdown file should be opened in RStudio and the "Run Current Chunk" option may be used.
+
+```{r setup, include=FALSE}
+## R set-up
+
+installed_r_packages <- installed.packages()
+# Add needed packages to R environment (any that have not already been installed)
+needed_r_packages <- c("reticulate", "knitr", "stringr", "httr", "webshot2")
+for (package in needed_r_packages){
+  if (!package %in% rownames(installed_r_packages)){
+    install.packages(package)
+  }
+}
+
+# installed_r_packages <- installed.packages()
+# cran_packages <- rownames(available.packages())
+# # Add needed packages to R environment (any that have not already been installed)
+# needed_r_packages <- c("reticulate", "knitr", "httr", "jsonlite", "dplyr")
+# for (package in needed_r_packages){
+#   if (!package %in% rownames(installed_r_packages)){
+#     # Install using CRAN if available, otherwise install using BiocManager
+#     if (package %in% cran_packages){
+#       install.packages(package)
+#     } else{
+#       BiocManager::install(package)
+#     }
+#   }
+# }
+
+## Python set-up
+
+library(reticulate)
+# Create environment (if it doesn't exist)
+if (!virtualenv_exists("rbif-109")) {
+  virtualenv_create("rbif-109")
+}
+# Use virtual environment
+use_virtualenv("rbif-109", required = TRUE)
+
+## Global code chunk options
+library(knitr)
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## Question 1
+
+Implement a function to calculate the edit distance of two sequences of the same length using the distance definition below?
+
+Distance definition:
+
+𝑑𝑖𝑠𝑡𝑎𝑛𝑐𝑒(𝑆𝑒𝑞𝐴,𝑠𝑒𝑞𝐴)=∑𝑑(𝑆𝑒𝑞𝐴𝑖,𝑆𝑒𝑞𝐵𝑖)
+
+       where 𝑑(𝑆𝑒𝑞𝐴𝑖,𝑆𝑒𝑞𝐵𝑖)=0 if 𝑆𝑒𝑞𝐴𝑖=𝑆𝑒𝑞𝐵𝑖
+
+       and 𝑑(𝑆𝑒𝑞𝐴𝑖,𝑆𝑒𝑞𝐵𝑖)=1 if 𝑆𝑒𝑞𝐴𝑖≠𝑆𝑒𝑞𝐵𝑖
+
+The below R code defines and executes a function to calculate the edit distance of two sequences of the same length. First, the input sequence lengths are compared to ensure that they are equal. If the length check passes, the input sequences are then converted to vectors to allow iteration through the items in the sequences. This conversion is done by splitting the sequence strings using an empty string as the separator, creating a character vector with one character at each position. The total edit distance is initialized at 0, and then a for loop is used to iterate through each position of the sequence vectors. At each position, if both sequences contain the same character, then 0 is added to the total edit distance. If the sequences do not contain the same character, then 1 is added to the total edit distance. 
+
+```{r q1}
+# Import needed libraries
+library(stringr)
+
+# Define function
+calculate_edit_distance <- function(seq_a, seq_b){
+  # Ensure sequences are same length
+  if (nchar(seq_a) != nchar(seq_b)) stop("Sequences must be the same length.")
+  
+  # Convert strings to vectors to iterate
+  vec_a <- strsplit(seq_a, "")[[1]]
+  vec_b <- strsplit(seq_b, "")[[1]]
+  
+  # Initialize sum
+  distance = 0
+  # Loop through sequence positions
+  for (index in seq_along(vec_a)){
+    # Compare to base at same position in vec_b
+    to_add <- ifelse(vec_a[index] == vec_b[index], 0, 1)
+    # Add to total edit distance
+    distance <- distance + to_add
+  }
+  
+  # Return total edit distance
+  return(distance)
+}
+
+# Execute function using example from instructions
+edit_distance <- calculate_edit_distance("ATGCC", "ACGCT")
+print(edit_distance)
+```
+
+Using the example sequences from the homework instructions, the calculated edit distance is 2. Examining the two sequences manually shows differences at two positions, agreeing with the results calculated by the calculate_edit_distance() function.
+
+## Question 2
+
+Given two primers and a DNA sequence, can you come up with a function to return the in silico PCR product?
+
+The below R code defines and executes a function to return the in silico PCR product of a given DNA sequence. The function is defined under the assumption that all parameters and returned values are provided as sequences written from 5' to 3'. The function is also defined under the assumption that only the predominant PCR product is returned. Although DNA polymerase can continue adding bases until the end of a template strand is reached or impeded in some other way, more cycles of PCR will result in a greater proportion of DNA molecules that only consist of the sequence between the two primer hybridization regions [1].
+
+Because the reverse primer would bind to the provided 5' to 3' sense strand [2,3], the function first finds the reverse complement of the reverse primer sequence to determine the sense strand sequence of the annealing site. This is done using another custom function which splits a string into a character vector using an empty string as the separator, reverses the order of the vector, pastes the reversed vector back into a string with an empty string as the separator, and translates each letter in the string using Watson-Crick base-pairing rules [4]. The sense sequence is then searched for this reverse complement, and execution is halted if more than one match is found. For the purpose of this assignment, the function is not able to handle cases where more than one match is found. The function then extracts the value from the first row and second column of the matrix result, as the start location for the PCR product of the sense strand would be the 5' end of the reverse primer.
+
+Because the forward primer would bind to the 3' to 5' antisense strand [2,3], the reverse complement of the sense strand, the forward primer sequence should also be found in the sense strand. The function first searches for the forward primer sequence within the sense sequence and halts execution if more than one match is found. The function then extracts the value from the first row and first column of the matrix result, as the stop location for the PCR product of the sense strand would be the 5' end of the forward primer.
+
+Finally, the PCR product of the provided sense strand is determined by getting the reverse complement of the portion of the sequence between the start and stop locations. Getting the reverse complement allows the final result to be reported in 5' to 3' notation.
+
+```{r q2}
+# Function to get reverse complement
+get_rev_complement <- function(seq){
+  # Convert to vector and reverse order
+  seq_vec <- rev(strsplit(seq, "")[[1]])
+  # Convert back to string
+  rev_seq <- paste(seq_vec, collapse="")
+  # Translate characters using base pairing rules to get complement
+  comp <- chartr("ATGC", "TACG", rev_seq)
+
+  return(comp)
+}
+
+# Define function to get PCR product
+# TODO: standard convention is to report sense strand sequence between and including the primers
+get_pcr_product <- function(sense_seq, forward_primer, reverse_primer){
+  # Start location for PCR is the 5' end of the reverse primer, reverse primer would bind to sense strand
+  # Find annealing location on sense strand by getting reverse complement of reverse_primer
+  anneal_seq <- get_rev_complement(reverse_primer)
+  rev_anneal_sites <- str_locate_all(sense_seq, anneal_seq)[[1]]
+  # Stop if more than one binding possibility
+  if (nrow(rev_anneal_sites) > 1) stop("Reverse primer has more than one possible annealing location.")
+
+  # Start location for PCR is 5' end of the reverse primer
+  start_location <- rev_anneal_sites[1,2]
+
+  # End location for PCR is the 5' end of the forward primer, forward primer would bind to antisense strand
+  # Forward primer sequence would also be found in sense strand
+  anneal_sites <- str_locate_all(sense_seq, forward_primer)[[1]]
+  # Stop if more than one binding possibility
+  if (nrow(anneal_sites) > 1) stop("Forward primer has more than one possible annealing location.")
+
+  # Stop location for PCR is 5' end of forward primer
+  stop_location <- anneal_sites[1,1]
+
+  # Get reverse complement of only bases between start and end sites
+  pcr_product <- get_rev_complement(substr(sense_seq, stop_location, start_location))
+  return(pcr_product)
+}
+
+# Execute function
+pcr_product <- get_pcr_product("AAAAAATGCATTGGACGTTAGAAAA", "ATGC", "CTAA")
+print(pcr_product)
+```
+
+In the above example of execution of the get_pcr_product() function, the sequence of the sense DNA strand is 5'-AAAAAATGCATTGGACGTTAGAAAA-3'. The forward primer has the sequence of 5'-ATGC-3', and the 5' end of this sequence is found at base 6 in the sense strand sequence. The reverse primer sequence is 5'-CTAA-3', and the reverse complement sequence, 5'TTAG-3', ends at base 21 in the sense sequence. The PCR product should be produced from bases 6-21 of the sense sequence. Because the result should be returned from 5' to 3', the returned result should be "CTAACGTCCAATGCAT", which indeed matches what is returned from the function when executed.
+
+## Question 3
+
+Can you modify the code below to find the most frequent k-mer in a list of sequences rather than just one sequence?
+
+Shown below is the original provided Python code that returns the most frequent k-mer in a sequence.
+
+```{python code example}
+def most_frequent_kmer(sequence, k):
+  length=len(sequence)
+  if k>length:
+    return "k is bigger than the length of the sequence"
+  else:
+    if k==length:
+      return sequence
+    else:
+      # The dictionary to store the count of kmers
+      dic_count={}
+      for i in range((length-k)+1):
+        kmer=sequence[i:i+k]
+        if kmer not in dic_count:
+          dic_count[kmer] =1
+        else:
+          dic_count[kmer] += 1
+  value_key_list=[(value,key) for key, value in dic_count.items()]
+  # return max(value_key_list)[1] # Returns only the most frequently identified k-mer
+  return value_key_list
+KmerFreq = most_frequent_kmer("ATGCTGCCGTAATGCCGATCAACGTCGGACTATGC", k = 3)
+KmerFreq
+```
+
+Shown below is the Python code modified to return the most frequent k-mer in a list of sequences, rather than just one sequence. This was done by adding a for loop to iterate through each member of a list of sequences, rather than code to only execute on a single sequence. To accommodate this change, the first parameter of the function definition was renamed to sequence_list. The initialization of the dic_count variable was moved outside of the for loop to ensure that counts are stored for all sequences, and the conditional that returned the full sequence when its length was equal to k was removed because it is unnecessary and the for loop needs to continue iterating through all sequences. Additionally, the return statement for the condition where k is greater than the length of the sequence was removed and replaced with the continue keyword to allow proceeding to the next iteration of the loop, as it is possible that additional sequences in the list will need to be evaluated. Because this creates the possibility of returning an empty list, conditional handling was added to return a message if no applicable k-mers were found. Finally, the line of code that extracts the most frequently occuring k-mer was uncommented and added as a second return value from the function.
+
+```{python q3}
+# Renamed first parameter to sequence_list
+def most_frequent_kmer(sequence_list, k):
+  # The dictionary to store the count of kmers - moved outside of for loop to keep track for all sequences
+  dic_count={}
+
+  # Added for loop to iterate through sequences in sequence_list
+  for sequence in sequence_list:
+    length=len(sequence)
+    if k>length:
+      # Skipping to next iteration instead of returning error message
+      continue
+    else:
+      # Removed condition where full sequence is returned if same length as k because need to continue to iterate through all sequences, and the below code will still function if a sequence is same length as k
+      for i in range((length-k)+1):
+        kmer=sequence[i:i+k]
+        if kmer not in dic_count:
+          dic_count[kmer] =1
+        else:
+          dic_count[kmer] += 1
+  value_key_list=[(value,key) for key, value in dic_count.items()]
+
+  # Added conditional to accomodate empty list
+  if len(value_key_list) > 0:
+    # Added most frequent k-mer as another return value
+    return value_key_list, max(value_key_list)[1]
+  else:
+    return value_key_list, "None found."
+
+# Added sample list of sequences and modified function call to input a list rather than a single sequence
+seq_list = ["ATGCTGCCGTAATGCCGATCAACGTCGGACTATGC", "ATGCATTGGACGTTAG", "TTT"]
+KmerFreq, most_freq_kmer = most_frequent_kmer(seq_list, k = 3)
+
+# Added printing of most frequent k-mer in addition to all k-mer frequencies
+print(f'{KmerFreq}\n\nMost frequent k-mer of length 3: {most_freq_kmer}')
+```
+
+The below Python code additionally tests out the scenario where no k-mers of the specified length are found to ensure functioning properly. This is done by changing the value of k to 64, which is greater than the length of all provided sequences in this example.
+
+```{python q3 test}
+# Changing value of k to simulate return of empty list
+KmerFreq, most_freq_kmer = most_frequent_kmer(seq_list, k = 64)
+print(f'{KmerFreq}\n\nMost frequent k-mer of length 64: {most_freq_kmer}')
+```
+
+## Question 4
+
+You will implement a simple DNA to protein in silico protein translator. You need to consider all the codons defined in the genetic codon wikipedia page (https://en.wikipedia.org/wiki/Genetic_code). You can define the gene by using the start and stop codon (truncated protein with missing start or stop codon do not need to be translated). Simulate 10 random DNA sequences of 200bp in length and check to see whether your code works. Compare the results you get with the Expasy Translate tool. Any difference? Why?
+
+The below R code translates 10 simulated DNA sequences to protein using both a custom function for in silico translation and the Expasy Translate tool. The in silico translation function, entitled translate_dna(), is defined under the assumption that the input DNA sequence contains coding sequences only.
+
+A for loop is used to complete 10 iterations. For each iteration, the sample() function is used to generate a character vector with 200 items with only the four standard DNA bases as options and with replacement allowed. The resulting vector is then joined into a string to simulate a DNA sequence of 200 base pairs. Next, the generated DNA sequence is translated to protein using the translate_dna() function, which takes both the DNA sequence and a list representation of the genetic code from the the genetic codon Wikipedia page [5] as arguments. The translate_dna() function translates both strands of the given DNA sequence and returns both results. To allow for easy comparison with Expasy results, the 3'5' terminology is used within the function to define the translation produced directly from the input DNA sequence, and the 5'3' terminology is used to define the translation produced from the reverse complement of the input DNA sequence. To obtain the 3'5' translation, the sequence for the mRNA that would be produced from transcription of the input DNA sequence is obtained by getting the reverse complement of the input sequence and replacing all instances of "T" with "U". To obtain the 5'3' translation, the sequence for the mRNA that would be produced from transcription of the input DNA sequence is obtained by replacing all instances of the "T" in the input sequence with "U".
+
+To obtain the two protein translations to return, the translate_dna() function uses the translate_mrna() function to translate an input mRNA sequence to an amino acid sequence. To do so, the translate_mrna() function first identifies the start codon by looking for the first instance of "AUG". If no instances are found, then the string "No start codon found" is returned. Then, a while loop is used beginning at the index of the beginning of the start codon and continues until no more complete codons remain. At each iteration of the while loop, the current codon is extracted from the input mRNA sequence and utilizes the input codon table, which is a named list which codons as names and corresponding amino acids as values, to select the current amino acid and add to a character vector that stores all of the selected amino acids. The current index is then increased by 3 to simulate moving to the next codon. Finally, the character vector of amino acids is joined into a string.
+
+To obtain the translation results from the Expasy Translate tool at each iteration of the for loop, the expasy_translate() function is executed. The expasy_translate() function executes a POST request to programatically obtain the Expasy Translate results. The data shared in the POST request is the DNA sequence to translate and the desired output format. The result returned using the "verbose" option is a string containing html code that produces the display of the input sequence, output format selection, and translation results. During each iteration of the loop, the generated DNA sequence, both translation results from the translate_dna() function, and the Expasy Translate results are stored in character vectors.
+
+After the for loop completes all 10 iterations, the display_results() function is used 10 times to print the DNA sequence and both translation results from the translate_dna() function. In order to conveniently display the Expasy Translate result, the result is written to an html file, the html file is converted to a png file using the webshot2 package, and the png file is displayed.
+
+Because the DNA sequences for translation are being randomly generated, the results will be different each time the code is run. For this reason, the interpretation of the results from the execution during the knitting of this HTML file is included in a separate file.
+
+```{r q4}
+# Import needed libraries
+library(httr)
+library(webshot2)
+
+# Function to translate mature mRNA to protein
+translate_mrna <- function(rna_string, codon_table){
+  # Identify start codon
+  start_pos <- regexpr("AUG", rna_string)[1]
+  # Return if no start codon found
+  if (start_pos == -1){
+    return("No start codon found")
+  }
+
+  # Initialize current index
+  current_index = start_pos
+  # Initialize amino acids
+  aa_list <- c()
+
+  # Loop through rna string and translate
+  while (current_index <= nchar(rna_string) - 2){
+    # Extract current codon
+    codon <- substr(rna_string, current_index, current_index + 2)
+    # Translate codon
+    aa_list <- c(aa_list, codon_table[[codon]])
+    # Stop if stop codon
+    if (codon_table[[codon]] == "-"){
+      break
+    }
+    # Increment to next codon
+    current_index = current_index + 3
+  }
+
+  # Join amino acid vector into string
+  protein_string <- paste(aa_list, collapse="")
+  return(protein_string)
+}
+
+# Define in silico protein translation function
+translate_dna <- function(dna_string, codon_table){
+  # 3'5' frame - mRNA produced from input sequence
+  rev_comp <- get_rev_complement(dna_string)
+  rna_string <- str_replace_all(rev_comp, "T", "U")
+  protein_string <- translate_mrna(rna_string, codon_table)
+
+  # 5’3’ frame 1 - mRNA produced from reverse complement of input sequence
+  rna_string_2 <- str_replace_all(dna_string, "T", "U")
+  protein_2 <- translate_mrna(rna_string_2, codon_table)
+
+  return(list(
+    three_to_five = protein_string,
+    five_to_three = protein_2
+  ))
+}
+
+# Define function to translate using Expasy Translate tool
+expasy_translate <- function(dna_string){
+  # Data to share via API
+  data <- list(
+    dna_sequence = dna_string,
+    output_format = "verbose"
+  )
+
+  # Execute API call
+  response <- POST("https://web.expasy.org/cgi-bin/translate/dna2aa.cgi", body=data, encode = "form")
+
+  # Extract results from response
+  return(content(response, "text"))
+}
+
+display_results <- function(iteration, dna_string, three_to_five_result, five_to_three_result, expasy_protein_strings){
+  # Display sequence
+  print(paste0("DNA sequence: ", dna_string))
+  # Display in silico protein translation function results
+  print(paste0("3'5' frame 1: ", three_to_five_result, ". 5'3' frame 1: ", five_to_three_result))
+  
+  # Write expasy results to html file
+  html_file <- paste0("sequence_", as.character(iteration), "_expasy_translations.html")
+  writeLines(expasy_protein_strings, html_file)
+  # Convert html file to image
+  png_file <- str_replace(html_file, "html", "png")
+  webshot(html_file, file = png_file, quiet = TRUE)
+  # Display image
+  knitr::include_graphics(png_file)
+}
+
+# List of codons and corresponding amino acids
+genetic_code <- list(
+  UUC = "F", UUU = "F", UUA = "L", UUG = "L", CUU = "L", CUC = "L", CUA = "L", CUG = "L",
+  AUU = "I", AUC = "I", AUA = "I", AUG = "M", GUU = "V", GUC = "V", GUA = "V", GUG = "V",
+  UCU = "S", UCC = "S", UCA = "S", UCG = "S", CCU = "P", CCC = "P", CCA = "P", CCG = "P",
+  ACU = "T", ACC = "T", ACA = "T", ACG = "T", GCU = "A", GCC = "A", GCA = "A", GCG = "A",
+  UAU = "Y", UAC = "Y", UAA = "-", UAG = "-", CAU = "H", CAC = "H", CAA = "Q", CAG = "Q",
+  AAU = "N", AAC = "N", AAA = "K", AAG = "K", GAU = "D", GAC = "D", GAA = "E", GAG = "E",
+  UGU = "C", UGC = "C", UGA = "-", UGG = "W", CGU = "R", CGC = "R", CGA = "R", CGG = "R",
+  AGU = "S", AGC = "S", AGA = "R", AGG = "R", GGU = "G", GGC = "G", GGA = "G", GGG = "G"
+)
+
+# Store results from all iterations of for loop
+dna_seqs <- c()
+three_to_five_results <- c()
+five_to_three_results <- c()
+expasy_results <- c()
+  
+# Execution for 10 random DNA sequences
+for (i in 1:10){
+  # Simulate random DNA sequence of 200bp in length
+  dna_seq <- sample(c("A", "T", "C", "G"), 200, replace = TRUE)
+  dna_string <- paste(dna_seq, collapse="")
+  dna_seqs <- c(dna_seqs, dna_string)
+
+  # Translate using custom function and store results
+  protein_string <- translate_dna(dna_string, genetic_code)
+  three_to_five_results <- c(three_to_five_results, protein_string$three_to_five)
+  five_to_three_results <- c(five_to_three_results, protein_string$five_to_three)
+  
+  # Translate using expasy and store results
+  expasy_protein_strings <- expasy_translate(dna_string)
+  expasy_results <- c(expasy_results, expasy_protein_strings)
+}
+
+# Display results from all each iteration
+display_results(1, dna_seqs[1], three_to_five_results[1], five_to_three_results[1], expasy_results[1])
+display_results(2, dna_seqs[2], three_to_five_results[2], five_to_three_results[2], expasy_results[2])
+display_results(3, dna_seqs[3], three_to_five_results[3], five_to_three_results[3], expasy_results[3])
+display_results(4, dna_seqs[4], three_to_five_results[4], five_to_three_results[4], expasy_results[4])
+display_results(5, dna_seqs[5], three_to_five_results[5], five_to_three_results[5], expasy_results[5])
+display_results(6, dna_seqs[6], three_to_five_results[6], five_to_three_results[6], expasy_results[6])
+display_results(7, dna_seqs[7], three_to_five_results[7], five_to_three_results[7], expasy_results[7])
+display_results(8, dna_seqs[8], three_to_five_results[8], five_to_three_results[8], expasy_results[8])
+display_results(9, dna_seqs[9], three_to_five_results[9], five_to_three_results[9], expasy_results[9])
+display_results(10, dna_seqs[10], three_to_five_results[10], five_to_three_results[10], expasy_results[10])
+```
+
+## Works Cited
+
+1. Kadri K (2020) Polymerase Chain Reaction (PCR): Principle and Applications. Synthetic Biology - New Interdisciplinary Science. IntechOpen.
+2. Xiang L, Zhang X, Li S, Feng Q, Niu K. Ratio of the Primers Used in Polymerase Chain Reaction-Stop Analysis Impacts the Resultant Banding Pattern. ACS Omega. 2023 Sep 25;8(40):37369-37373.
+3. Lorenz TC. Polymerase chain reaction: basic protocol plus troubleshooting and optimization strategies. J Vis Exp. 2012 May 22;(63):e3998.
+4. Pray, L. (2008) Discovery of DNA structure and function: Watson and Crick. Nature Education 1(1):100.
+5. Wikipedia contributors. "Genetic code." Wikipedia, The Free Encyclopedia. Wikipedia, The Free Encyclopedia, 25 Aug. 2025. Web. 7 Sep. 2025.

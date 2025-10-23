@@ -1,0 +1,29 @@
+name	taxonomy_id	taxonomy_lvl	kraken_assigned_reads	added_reads	new_est_reads	fraction_total_reads
+Homo sapiens	9606	S	991	1166	2157	0.98673
+Macaca mulatta	9544	S	1	0	1	0.00046
+Theropithecus gelada	9565	S	1	0	1	0.00046
+Sapajus apella	9515	S	1	0	1	0.00046
+Aotus nancymaae	37293	S	1	0	1	0.00046
+Mus musculus	10090	S	2	0	2	0.00091
+Chionomys nivalis	269649	S	1	0	1	0.00046
+Jaculus jaculus	51337	S	1	0	1	0.00046
+Castor canadensis	51338	S	2	0	2	0.00091
+Dipodomys ordii	10020	S	1	0	1	0.00046
+Heterocephalus glaber	10181	S	1	0	1	0.00046
+Cervus canadensis	1574408	S	1	0	1	0.00046
+Bos mutus	72004	S	1	0	1	0.00046
+Neophocaena asiaeorientalis	189058	S	1	0	1	0.00046
+Condylura cristata	143302	S	1	0	1	0.00046
+Talpa occidentalis	50954	S	1	0	1	0.00046
+Atelerix albiventris	9368	S	1	0	1	0.00046
+Suricata suricatta	37032	S	1	0	1	0.00046
+Hirundo rustica	43150	S	1	0	1	0.00046
+Colius striatus	57412	S	1	0	1	0.00046
+Phaethon lepturus	97097	S	1	0	1	0.00046
+Heteronotia binoei	13085	S	1	0	1	0.00046
+Timema tahoe	61484	S	1	0	1	0.00046
+Trigonopterus sp. 93 AR-2020	2792391	S	1	0	1	0.00046
+Echinopora horrida	983564	S	1	0	1	0.00046
+Streptomyces sp. NRRL 30748	367779	S	1	0	1	0.00046
+Bradyrhizobium sp. WBOS01	2170627	S	1	0	1	0.00046
+synthetic construct	32630	S	1	0	1	0.00046

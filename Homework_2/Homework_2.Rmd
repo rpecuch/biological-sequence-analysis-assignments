@@ -1,0 +1,288 @@
+---
+title: "RBIF-109 Homework 1"
+author: "Rita Pecuch"
+date: '`r Sys.Date()`'
+output: html_document
+---
+
+To execute the code blocks in this file, the following software installations are required: R and RStudio. To ensure that all necessary R and Python packages are installed, the first code block of the raw RMarkdown file should be run, which is not displayed in the knitted HTML file. To execute any block of code, the raw RMarkdown file should be opened in RStudio and the "Run Current Chunk" option may be used. The code chunks should be executed in the order that they appear in the document to ensure all necessary dependencies are imported. If running the code chunk for Question 2, please replace the email with your own.
+
+```{r setup, include=FALSE}
+## R set-up
+
+installed_r_packages <- installed.packages()
+# Add needed packages to R environment (any that have not already been installed)
+needed_r_packages <- c("knitr", "httr", "jsonlite", "dplyr", "stringr")
+for (package in needed_r_packages){
+  if (!package %in% rownames(installed_r_packages)){
+    # Install using CRAN
+    install.packages(package)
+  }
+}
+
+## Global code chunk options
+library(knitr)
+knitr::opts_chunk$set(echo = TRUE)
+knitr::opts_chunk$set(warning = FALSE)
+```
+
+## Question 1
+
+Using NCBI or Unitprot to find the protein sequence of the gene PMS2. Can you use BLAT and BLAST to search for its homologous genomic regions/genes, using the whole or part of the PMS2 gene sequence (for example, the first 120 or last 120 amino acids)? Can you list the homologous genes you find and the corresponding genomic coordinates as well as the PMS2 amino acids position (e.g, position 1 to 120) if part of the whole sequence is used?
+
+The below R code block first executes the get_organism_id() function to retrieve the identifier that UniProt assigns to the Homo sapiens species. To do so, a GET request is submitted to the the UniProt Taxonomy search URL, and the search results are parsed using the content() function from the httr package and the fromJSON() function from the jsonlite package. This series of functions converts the request object produced by the GET request into a JSON formatted string, and then into a data frame. Because search results are returned that are similar to but not exactly matching the search query, the data frame is filtered for only results where the scientific name is exactly equivalent to the input species name (Homo sapiens). The taxon ID for the top result is then extracted from the filtered data frame and returned.
+
+The get_uniprot_protein_seq() function is then used to retrieve the amino acid sequence of the human PMS2 gene. To do so, a query is constructed using UniProt search syntax for the input gene and species, and only results that have been reviewed are included. A GET request is submitted to the UniProt search URL, and the top five search results are parsed using the httr:content() and jsonlite::fromJSON() functions. The sequence for the top result is extracted from the data frame and returned.
+
+The ncbi_blast() function is then used to submit a job to NCBI protein BLAST. The swissprot (Non-redundant UniProtKB/SwissProt sequences) database was selected to utilize reputable databases which cross-reference entries with other databases and minimize redundancies in results as much as possible [1,2]. For the purposes of this assignment, all other parameters including algorithm are kept as default to focus on results interpretation. In the ncbi_blast() function, a POST request is submitted programatically to the BLAST URL specifying the BLAST type, database, and query sequence. The httr:content() function is used to parse an HTML formatted string from the request object. Pattern matching and replacement is used to extract the job ID (RID) and estimated time remaining (RTOE) in seconds. This information is returned from the function and printed. Additionally, the URL in which the results may be found is constructed using the job ID and printed.
+
+```{r q1}
+library(httr)
+library(jsonlite)
+library(dplyr)
+
+# Function to get organism ID for species in UniProt
+get_organism_id <- function(species){
+  # Construct the UniProt Taxonomy search URL
+  url <- paste0("https://rest.uniprot.org/taxonomy/search?query=", URLencode(species), "&format=json")
+  
+  # Make the GET request
+  response <- GET(url)
+  
+  # Parse results
+  data <- httr::content(response, as = "text", encoding = "UTF-8")
+  parsed <- fromJSON(data)$results
+  
+  # Get top match
+  matches <- parsed %>% dplyr::filter(scientificName == species)
+  organism_id <- as.character(matches[1, "taxonId"])
+  return(organism_id)
+}
+
+# Function to get protein sequence from UniProt for given gene in given species
+get_uniprot_protein_seq <- function(gene_name, organism_id){
+  # Construct search query using gene name and species name
+  query <- paste0("gene:", gene_name, " AND organism_id:", organism_id, " AND reviewed:true")
+  
+  # Send GET request
+  response <- GET(paste0("https://rest.uniprot.org/uniprotkb/search?query=", URLencode(query), "&format=json&size=5"))
+
+  # Parse results
+  data <- httr::content(response, as = "text", encoding = "UTF-8")
+  parsed <- fromJSON(data)$results
+  
+  # Get sequence for top result
+  top_result <- parsed[1, "sequence"]
+  sequence <- top_result$value
+  
+  return(top_result$value)
+}
+
+# Function to submit BLAST job
+ncbi_blast <- function(query_seq, blast_type, ncbi_db){
+  # Submit job
+  blast_job <- POST(
+    url = "https://blast.ncbi.nlm.nih.gov/Blast.cgi",
+    body = list(
+      CMD = "Put",
+      PROGRAM = blast_type,
+      DATABASE = ncbi_db,
+      QUERY = query_seq,
+      FORMAT_TYPE = "Text"
+    ),
+    encode = "form"
+  )
+  
+  # Get needed details about submitted job
+  job_details <- httr::content(blast_job, as = "text", encoding = "UTF-8")
+  job_id <- sub(".*RID = (\\S+).*", "\\1", job_details)
+  time_remaining <- as.integer(sub(".*RTOE = (\\d+).*", "\\1", job_details))
+  
+  return(list(
+    job_id = job_id,
+    time_remaining = time_remaining
+  ))
+}
+
+
+# Get organism ID for humans in UniProt
+organism_id <- get_organism_id("Homo sapiens")
+# Find the protein sequence of the gene PMS2 in humans
+pms2_seq <- get_uniprot_protein_seq("PMS2", organism_id)
+# Perform protein BLAST
+blast_job_info <- ncbi_blast(pms2_seq, "blastp", "swissprot")
+
+# Print job ID, time remaining, and URL which will contain results
+results_url <- paste0("https://blast.ncbi.nlm.nih.gov/Blast.cgi?RID=", blast_job_info$job_id, "&CMD=Get")
+print(paste0("Blast job ", blast_job_info$job_id, " submitted. Estimated seconds remaining: ", blast_job_info$time_remaining, ". Results URL: ", results_url))
+```
+
+To view the results, the printed URL above may be visited. Because a new job will be submitted each time the code is run, the interpretation for the current printed job ID is present in a separate PDF file.
+
+## Question 2
+
+Find protein sequences of human, mouse, rat and zebrafish sequences for the protein FGFR4 in Unitprot, Align the 4 sequences with a MSA tool. How many conserved regions can you identify? Can you use literature to verify your results?
+
+The below R code block first executes the get_organism_id() function and the get_uniprot_protein_seq() function for the FGFR4 gene for four different species (Homo sapiens, Mus musculus, Rattus norvegicus, and Danio rerio) and saves each protein sequence in a list. In order to be compatible with the Clustal Omega API, the seq_list_to_string() function is then used to convert the list of sequences into a single FASTA string. To do so, the seq_list_to_string() function loops through the items in the input list and adds the item labelled with its name in FASTA format to a string.
+
+The clustal_omega_msa() function is then executed to submit a multiple sequence alignment (MSA) job to Clustal Omega. This tool was selected for use in this assignment due to the its programmatic access via API feature for both job submission and results retrieval [3]. The clustal_omega_msa() function submits a POST request to the Clustal Omega API, specifically the run URL, with the FASTA string of four sequences. The result text, which contains the job ID, is then parsed using the httr::content() function and returned.
+
+The check_job_status() function is then executed to check the status of the job until it has completed or failed. To do so, a repeat loop is used to submit a GET request to the Clustal Omega API, specifically the job status URL, after waiting 3 seconds. After the result text has been parsed, the repeat loop is exited if the job has finished or halts execution of the program if the job has failed.
+
+The get_msa_results() function is then executed to retrieve the MSA results for the Clustal Omega job. To do so, the get_msa_results() function loops through the input character vector of result types to retrieve. At each iteration, a GET request is made to the Clustal Omega API, specifically the job result URL, to retrieve the particular result type. The result text is then parsed and added to the list of results, and the list of results is returned after all iterations have completed. For this assignment, the 2 result types retrieved were FASTA alignment output (aln-fasta) and the percent identity matrix (pim).
+
+```{r q2}
+email <- "ritapecuch@brandeis.edu"
+
+# Function to convert list of sequences to string of FASTA sequences
+seq_list_to_string <- function(seq_list){
+  seq_string <- ""
+  for (seq in names(seq_list)){
+    # Add sequence to string in FASTA format
+    seq_string <- paste0(seq_string, ">", seq, "\n", seq_list[seq], "\n")
+  }
+  return(seq_string)
+}
+
+# Function to submit an MSA job to Clustal Omega
+clustal_omega_msa <- function(sequences, email){
+  # Submit MSA job
+  response <- POST(
+    url = "https://www.ebi.ac.uk/Tools/services/rest/clustalo/run",
+    body = list(
+      email = email,
+      sequence = sequences,
+      outfmt = "fa"
+    ),
+    encode = "form"
+  )
+  
+  # Extract job ID
+  job_id <- httr::content(response, "text", encoding = "UTF-8")
+  return(job_id)
+}
+
+# Function to check job status
+check_job_status <- function(job_id){
+  # URL to get job status
+  status_url <- paste0("https://www.ebi.ac.uk/Tools/services/rest/clustalo/status/", job_id)
+  
+  repeat {
+    # Wait 3 seconds before checking
+    Sys.sleep(3)  
+    # GET request to check status
+    status_response <- GET(status_url)
+    # Extract result text
+    status <- httr::content(status_response, "text", encoding = "UTF-8")
+    # Stop checking if job finished
+    if (status == "FINISHED") break
+    # Halt execution if job has failed
+    if (status %in% c("ERROR", "FAILURE")) stop("Job failed.")
+  }
+}
+
+# Function to get MSA job results
+get_msa_results <- function(job_id, result_types){
+  # Initialize list to store results
+  msa_results <- list()
+  # Loop through result types
+  for (result_type in result_types){
+    # URL to get MSA job results
+    result_url <- paste0("https://www.ebi.ac.uk/Tools/services/rest/clustalo/result/", job_id, "/", result_type)
+    # GET request
+    result_response <- GET(result_url)
+    # Parse result text
+    parsed_result <- httr::content(result_response, "text", encoding = "UTF-8")
+    # Add result to list
+    msa_results[[result_type]] <- parsed_result
+  }
+  
+  return(msa_results)
+}
+
+
+# Initalize list to store protein sequences
+protein_seqs <- list()
+
+# Loop through list of organisms and get protein sequences
+organisms <- c("Homo sapiens", "Mus musculus", "Rattus norvegicus", "Danio rerio")
+for (organism in organisms){
+  # Get organism ID in UniProt
+  organism_id <- get_organism_id(organism)
+  # Find the protein sequence of the FGFR4 gene
+  protein_seq <- get_uniprot_protein_seq("FGFR4", organism_id)
+  # Add sequence to list
+  protein_seqs[[organism]] <- protein_seq
+}
+
+# Convert list of sequences to string of FASTA sequences
+protein_seq_string <- seq_list_to_string(protein_seqs)
+
+# Submit MSA job to Clustal Omega
+msa_job_id <- clustal_omega_msa(protein_seq_string, email)
+print(paste0("Clustal Omega MSA job ", msa_job_id, " submitted."))
+# Check job status
+check_job_status(msa_job_id)
+# Get MSA results
+msa_results <- get_msa_results(msa_job_id, c("aln-fasta", "pim"))
+```
+
+The below R code block first executes the clustal_omega_pim_df() function to format the pim string returned from the Clustal Omega API into a data frame that can be more easily viewed and analyzed. The results show very high sequence identity ~95% between mouse and rat sequences. Fairly high sequence identity ~89% is observed between human and mouse and human and rat sequences. The lowest pairwise sequence identities are seen between the zebrafish sequences and other sequences. These results make sense given that zebrafish are in a different taxonomic class (ray-finned fishes) than the other species [4].
+
+```{r q2 pim}
+library(stringr)
+
+# Function to convert Clustal Omega pim output to data frame
+clustal_omega_pim_df <- function(pim_string){
+  # Convert to character vector by splitting string with \n separator
+  lines <- unlist(strsplit(pim_string, "\n"))
+  # Select only lines with data
+  data_lines <- lines[!grepl("^#", lines)]
+  # Trim extra whitespace
+  data_lines <- trimws(data_lines)
+  # Remove empty lines
+  data_lines <- data_lines[data_lines != ""]  
+  
+  # Extract label (species genus) and values (percent identities) from each line
+  line_info <- lapply(data_lines, function(line) {
+    match <- str_match(line, "^\\s*\\d+:\\s+(\\S+)\\s+(.+)$")
+    label <- match[2]
+    values <- as.numeric(unlist(strsplit(match[3], "\\s+")))
+    list(label = label, values = values)
+  })
+  
+  # Format list into data frame
+  matrix_values <- do.call(rbind, lapply(line_info, function(x) x$values))
+  matrix_values_df <- as.data.frame(matrix_values)
+  
+  # Add row and col labels
+  labels <- sapply(line_info, function(x) x$label)
+  colnames(matrix_values_df) <- labels
+  rownames(matrix_values_df) <- labels
+  
+  return(matrix_values_df)
+}
+
+# Format and print percent identity matrix
+formatted_pim <- clustal_omega_pim_df(msa_results$pim)
+print(formatted_pim)
+```
+
+The below R code block writes the Clustal Omega MSA output to a FASTA file. This file can then be loaded into an MSA analysis software such as Jalview [5]. Because a new job will be submitted each time the code is run, the interpretation for the current printed job ID is present in a separate PDF file.
+
+```{r q2 aln-fasta}
+# Write alignment results to FASTA file
+writeLines(msa_results$`aln-fasta`, con = "FGFR4_MSA.fasta")
+```
+
+Works Cited:
+
+1. Bairoch A, Apweiler R. The SWISS-PROT protein sequence database and its supplement TrEMBL in 2000. Nucleic Acids Res. 2000 Jan 1;28(1):45-8.
+
+2. UniProt Consortium. The universal protein resource (UniProt). Nucleic Acids Res. 2008 Jan;36(Database issue):D190-5.
+
+3. Madeira F, Madhusoodanan N, Lee J, et al. The EMBL-EBI Job Dispatcher sequence analysis tools framework in 2024. Nucleic Acids Research. 2024 Jul;52(W1):W521-W525. 
+
+4. S.C. Cartner, J.S. Eisen, S.C. Farmer, K.J. Guillemin, M.L. Kent, G.E. Sanders (Eds.). The Zebrafish in Biomedical Research Biology, Husbandry, Diseases, and Research Applications. American College of Laboratory Animal Medicine. Academic Press (2020), pp. 15-24
+
+5. Waterhouse AM, Procter JB, Martin DM, Clamp M, Barton GJ. Jalview Version 2--a multiple sequence alignment editor and analysis workbench. Bioinformatics. 2009 May 1;25(9):1189-91.
