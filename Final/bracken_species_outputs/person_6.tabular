@@ -1,0 +1,55 @@
+name	taxonomy_id	taxonomy_lvl	kraken_assigned_reads	added_reads	new_est_reads	fraction_total_reads
+Homo sapiens	9606	S	2269	2010	4279	0.97361
+Colobus angolensis	54131	S	1	0	1	0.00023
+Macaca mulatta	9544	S	1	0	1	0.00023
+Cebus imitator	2715852	S	8	0	8	0.00182
+Callithrix jacchus	9483	S	3	0	3	0.00068
+Saimiri boliviensis	27679	S	3	0	3	0.00068
+Carlito syrichta	1868482	S	1	0	1	0.00023
+Microcebus murinus	30608	S	2	0	2	0.00046
+Onychomys torridus	38674	S	9	0	9	0.00205
+Mesocricetus auratus	10036	S	1	0	1	0.00023
+Apodemus sylvaticus	10129	S	1	0	1	0.00023
+Jaculus jaculus	51337	S	2	0	2	0.00046
+Heterocephalus glaber	10181	S	4	0	4	0.00091
+Cavia porcellus	10141	S	3	0	3	0.00068
+Octodon degus	10160	S	1	0	1	0.00023
+Perognathus longimembris	38669	S	1	0	1	0.00023
+Oryctolagus cuniculus	9986	S	2	0	2	0.00046
+Cynocephalus volans	110931	S	1	0	1	0.00023
+Erinaceus europaeus	9365	S	4	0	4	0.00091
+Condylura cristata	143302	S	2	0	2	0.00046
+Canis lupus	9612	S	1	0	1	0.00023
+Nyctereutes procyonoides	34880	S	1	0	1	0.00023
+Mustela putorius	9668	S	2	0	2	0.00046
+Felis catus	9685	S	2	0	2	0.00046
+Ceratotherium simum	9807	S	3	0	3	0.00068
+Equus asinus	9793	S	1	0	1	0.00023
+Equus caballus	9796	S	1	0	1	0.00023
+Bos mutus	72004	S	1	0	1	0.00023
+Choloepus didactylus	27675	S	1	0	1	0.00023
+Chrysochloris asiatica	185453	S	1	0	1	0.00023
+Hirundo rustica	43150	S	1	0	1	0.00023
+Larus michahellis	119627	S	1	0	1	0.00023
+Xenopus tropicalis	8364	S	1	0	1	0.00023
+Latimeria chalumnae	7897	S	1	0	1	0.00023
+Astyanax mexicanus	7994	S	1	0	1	0.00023
+Tachysurus fulvidraco	1234273	S	1	0	1	0.00023
+Denticeps clupeoides	299321	S	1	0	1	0.00023
+Hypomesus transpacificus	137520	S	1	0	1	0.00023
+Acipenser ruthenus	7906	S	1	0	1	0.00023
+Timema douglasi	61478	S	1	0	1	0.00023
+Dicrocoelium dendriticum	57078	S	1	0	1	0.00023
+Paracoccus denitrificans	266	S	1	0	1	0.00023
+Novosphingobium sp. KACC 22771	3025670	S	1	0	1	0.00023
+Tardiphaga sp. 709	3076039	S	1	0	1	0.00023
+Arenicellales bacterium	2913493	S	1	0	1	0.00023
+Cupriavidus taiwanensis	164546	S	1	22	23	0.00523
+Janibacter sp. CX7	2963431	S	1	0	1	0.00023
+Mycobacterium ostraviense	2738409	S	1	0	1	0.00023
+Actinocatenispora thailandica	227318	S	1	0	1	0.00023
+Stackebrandtia nassauensis	283811	S	1	0	1	0.00023
+Nitrospira sp.	70125	S	1	0	1	0.00023
+LNras*SN acutely transforming retrovirus	768789	S	3	0	3	0.00068
+Circoviridae sp.	1954248	S	1	0	1	0.00023
+synthetic construct	32630	S	4	0	4	0.00091

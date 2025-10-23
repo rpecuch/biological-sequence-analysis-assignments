@@ -1,0 +1,23 @@
+name	taxonomy_id	taxonomy_lvl	kraken_assigned_reads	added_reads	new_est_reads	fraction_total_reads
+Homo sapiens	9606	S	499	579	1078	0.97911
+Pongo abelii	9601	S	1	0	1	0.00091
+Symphalangus syndactylus	9590	S	1	0	1	0.00091
+Callithrix jacchus	9483	S	1	0	1	0.00091
+Mus musculus	10090	S	1	0	1	0.00091
+Castor canadensis	51338	S	1	0	1	0.00091
+Suricata suricatta	37032	S	1	0	1	0.00091
+Ursus americanus	9643	S	1	0	1	0.00091
+Sorex araneus	42254	S	1	0	1	0.00091
+Bubalus bubalis	89462	S	1	0	1	0.00091
+Chrysochloris asiatica	185453	S	1	0	1	0.00091
+Tyto alba	56313	S	1	0	1	0.00091
+Parambassis ranga	210632	S	1	0	1	0.00091
+Megalopta genalis	115081	S	1	0	1	0.00091
+Timema monikensis	170555	S	1	0	1	0.00091
+Rhodopseudomonas palustris	1076	S	1	0	1	0.00091
+Hyphomicrobium sp. MC1	717785	S	1	0	1	0.00091
+Brachybacterium sp. GU-2	3069708	S	1	0	1	0.00091
+Streptomyces sp. NBC_01217	2903779	S	1	0	1	0.00091
+Prevotella herbatica	2801997	S	1	0	1	0.00091
+synthetic construct	32630	S	2	0	2	0.00182
+Pelagibacter phage Eistla EXVC025P	2736226	S	1	0	1	0.00091

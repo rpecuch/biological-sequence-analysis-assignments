@@ -1,0 +1,40 @@
+name	taxonomy_id	taxonomy_lvl	kraken_assigned_reads	added_reads	new_est_reads	fraction_total_reads
+Homo sapiens	9606	S	2353	2309	4662	0.98562
+Pan troglodytes	9598	S	2	0	2	0.00042
+Gorilla gorilla	9593	S	2	0	2	0.00042
+Macaca mulatta	9544	S	5	0	5	0.00106
+Macaca fascicularis	9541	S	3	0	3	0.00063
+Macaca nemestrina	9545	S	1	0	1	0.00021
+Theropithecus gelada	9565	S	3	0	3	0.00063
+Piliocolobus tephrosceles	591936	S	1	0	1	0.00021
+Callithrix jacchus	9483	S	2	0	2	0.00042
+Cebus imitator	2715852	S	2	0	2	0.00042
+Ateles geoffroyi	9509	S	2	0	2	0.00042
+Carlito syrichta	1868482	S	1	0	1	0.00021
+Otolemur garnettii	30611	S	4	0	4	0.00085
+Lemur catta	9447	S	1	0	1	0.00021
+Microcebus murinus	30608	S	1	0	1	0.00021
+Heterocephalus glaber	10181	S	4	0	4	0.00085
+Fukomys damarensis	885580	S	1	0	1	0.00021
+Cavia porcellus	10141	S	1	0	1	0.00021
+Mus musculus	10090	S	1	0	1	0.00021
+Apodemus sylvaticus	10129	S	1	0	1	0.00021
+Onychomys torridus	38674	S	2	0	2	0.00042
+Jaculus jaculus	51337	S	1	0	1	0.00021
+Perognathus longimembris	38669	S	3	0	3	0.00063
+Cynocephalus volans	110931	S	1	0	1	0.00021
+Felis catus	9685	S	4	0	4	0.00085
+Condylura cristata	143302	S	1	0	1	0.00021
+Erinaceus europaeus	9365	S	1	0	1	0.00021
+Equus caballus	9796	S	1	0	1	0.00021
+Ceratotherium simum	9807	S	1	0	1	0.00021
+Choloepus didactylus	27675	S	2	0	2	0.00042
+Echinops telfairi	9371	S	2	0	2	0.00042
+Thamnophis elegans	35005	S	2	0	2	0.00042
+Serinus canaria	9135	S	1	0	1	0.00021
+Spirinchus lanceolatus	136040	S	1	0	1	0.00021
+Chenopodium quinoa	63459	S	1	0	1	0.00021
+Helianthus annuus	4232	S	1	0	1	0.00021
+Arenicellales bacterium	2913493	S	1	0	1	0.00021
+Pseudomonas sp. phDV1	253237	S	1	1	2	0.00042
+uncultured Alistipes sp.	538949	S	1	0	1	0.00021

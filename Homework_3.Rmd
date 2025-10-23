@@ -1,0 +1,373 @@
+---
+title: "RBIF-109 Homework 1"
+author: "Rita Pecuch"
+date: '`r Sys.Date()`'
+output: html_document
+---
+
+To execute the code blocks in this file, the following software installations are required: R, RStudio, Python (version 3.9+), samtools, and bedtools. To ensure that all images display properly, the images directory must be kept in the same directory as this RMarkdown file.
+
+To ensure that all necessary R and Python packages are installed, the first code block of the raw RMarkdown file should be run, which is not displayed in the knitted HTML file. To ensure that all necessary dependencies and function definitions have been loaded, please ensure to execute the code blocks in the order that they appear in this document. To execute a block of code, the raw RMarkdown file should be opened in RStudio and the "Run Current Chunk" option may be used.
+
+```{r setup, include=FALSE}
+## R set-up
+installed_r_packages <- installed.packages()
+# Add needed packages to R environment (any that have not already been installed)
+needed_r_packages <- c("reticulate", "knitr", "biomaRt", "dplyr", "DT", "stringr")
+bio_packages <- c("biomaRt")
+for (package in needed_r_packages){
+  if (!package %in% installed_r_packages){
+    # Install using BiocManager if applicable, otherwise use CRAN
+    if (package %in% bio_packages){
+      BiocManager::install(package)
+    } else{
+      install.packages(package)
+    }
+  }
+}
+
+## Python set-up
+
+library(reticulate)
+# Create environment (if it doesn't exist)
+if (!virtualenv_exists("rbif-109")) {
+  virtualenv_create("rbif-109")
+}
+# Use virtual environment
+use_virtualenv("rbif-109", required = TRUE)
+# Add needed packages to Python environment (any that have not already been installed)
+needed_python_packages <- c("pandas", "tabulate")
+for (package in needed_python_packages){
+  if (!py_module_available(package)){
+    py_install(package, envname = "rbif-109")
+  }
+}
+
+## Global code chunk options
+library(knitr)
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+# Question 1
+
+FASTQ to FASTA converter: Implement a FASTQ to FASTA file format converter in python (the input is a FASTQ file and the output is a FASTA file)
+
+To execute the below Python block of code, the file specified in the fastq_path variable must exist in the same directory as this RMarkdown document. Otherwise, the file path may be replaced with any other file path to a FASTQ file relative to this RMarkdown document.
+
+The below Python code block defines and executes a function that takes the path to a FASTQ file as input and outputs a FASTA file with all of the sequences from the FASTQ file. First, if the provided FASTQ path has been compressed to .gz format, the unzip_gz() function is executed to unzip the file and copy the content into a FASTQ file in the same directory.
+
+The fastq_to_fasta() function replaces all instances of "fastq" in the input file path with "fasta" to define the output path. The directory portion of the output path is extracted and used to create a new "fasta" directory for the output file. Then, the "with" keyword is used in combination with the open() function to open the FASTQ file in read mode, open the FASTA file in write mode, and automatically close the files after the program finishes executing. Within the "with" block, a while loop is used to loop through a block of line-reading code until instructed to exit the loop. 
+
+At each iteration, the first line (or next line, for a subsequent iteration) of the FASTQ file is read and saved into the fastq_header variable. If no line is found, then the while loop exits, as this is an indicator that the end of the FASTQ file has been reached. The second line (or next line, for a subsequent iteration) is read and saved into the sequence variable. The next two lines are read but the content is not saved into a variable because a FASTA file only needs the header information and actual sequences [1], not the "+" line and quality scores [2].
+
+The FASTA header is constructed by placing a ">" symbol in front of the fastq_header header (with the first "@" character ommitted) and adding a newline character. The FASTA header and FASTQ sequence (with a newline character added) is then written to a file at the constructed output path.
+
+```{python q1}
+# Path to fastq file
+fastq_path = "fastq/SRR7640008.fastq.gz"
+
+# Import needed packages
+import os
+import gzip
+import shutil
+
+# Define function to unzip gz file
+def unzip_gz(gz_file):
+  # Define output file path
+  output_path = gz_file.removesuffix(".gz")
+  # Unzip file
+  with gzip.open(gz_file, 'rb') as f_in:
+      with open(output_path, 'wb') as f_out:
+          shutil.copyfileobj(f_in, f_out)
+
+# Define function to convert FASTQ to FASTA
+def fastq_to_fasta(fastq_file):
+  # Define output path
+  fasta_file = fastq_file.replace("fastq", "fasta")
+  # Define output directory and create if it does not exist
+  output_dir = os.path.dirname(fasta_file)
+  os.makedirs(output_dir, exist_ok=True)
+  
+  with open(fastq_file, 'r') as fq, open(fasta_file, 'w') as fa:
+    # Loop until instructed to exit
+    while True:
+      # Read and save header line
+      fastq_header = fq.readline()
+      # Exit loop if no line found (EOF reached)
+      if not fastq_header:
+        break
+        
+      # Read and save sequence
+      sequence = fq.readline().strip()
+      # Read 3rd and 4th lines but do not save content
+      fq.readline()
+      fq.readline()
+  
+      # Write in FASTA format
+      fasta_header = f">{fastq_header[1:].strip()}\n"
+      fa.write(fasta_header)
+      fa.write(f"{sequence}\n")
+
+# Unzip gz file if needed
+if fastq_path.endswith(".gz"):
+  unzip_gz(fastq_path)
+# Convert to FASTA
+fastq_to_fasta(fastq_path.removesuffix(".gz"))
+```
+
+To obtain the compressed FASTQ file used in the above example execution of the fastq_to_fasta() function, Globus was used to interact with the EMBL-EBI Public Data FTP [3]. 
+
+![globus_download](images/globus_download.png)
+
+To determine the path to follow within Globus to find the FASTQ files for the particular experiment of interest, the accession was searched in the European Nucleotide Archive browser [4]. The FTP download script was downloaded, which displayed the path to navigate to within Globus.
+
+![download_script](images/download_script.png)
+To ensure that the fastq_to_fasta() function outputted a FASTA file with the correct number of lines, the line_count() function was used to sum the number of lines in the FASTQ and output FASTA files. Because only 2 of the 4 lines for each FASTQ entry should be written to the FASTA file, a check is performed to ensure that the FASTQ file contains twice as many lines as the FASTA file. For this example, we can see that this is true based on the output below.
+
+```{python analysis}
+# Function to get line count of file
+def line_count(file):
+  # Read and count lines
+  with open(file, 'r') as f:
+      line_count = sum(1 for line in f)
+  return line_count
+
+# Get number of lines in both files
+fastq_file_path = fastq_path.removesuffix(".gz")
+fastq_lines = line_count(fastq_file_path)
+fasta_lines = line_count(fastq_file_path.replace("fastq", "fasta"))
+
+# Ensure proper line count
+if fastq_lines != fasta_lines * 2:
+  print(f"Error: FASTA file should have {fasta_lines} lines")
+else:
+  print(f'Number of lines in FASTQ file: {fastq_lines}. Number of lines in FASTA file: {fasta_lines}')
+```
+
+# Question 2
+
+I have a sam file called “sequences.sam” and a genomic feature file called “features.bed”. I would like to annotate all the sequences in the sam file with the bed file (overlapping features). Can you write down the commands needed using samtools and bedtools?
+
+To execute the below Python block of code, the file specified in the input_file variable must exist in the same directory as this RMarkdown document. Otherwise, the file path may be replaced with any other file path to a SAM or BAM file relative to this RMarkdown document.
+
+The below Python code defines and executes a function to annotate all sequences in a SAM file called with a BED file containing annotation information for overlapping features. To do so, the os.system() method is used to execute a series of commands. The samtools and bedtools softwares must be installed on the executing machine for the function to work properly.
+
+The first command of the function compresses the SAM file and outputs a BAM file, if a SAM file is used as input to the function rather than a BAM file. The samtools view command is used to convert SAM files [5]. The -S flag is used to specify that the input file is in SAM format. However, this flag is not required for more recent versions of samtools, as the input file format can be detected [5]. The -b flag is used to specify that the output file should be in BAM format. The ">" operator is used to direct the output into a file.
+
+The next command sorts the BAM file for more memory-efficient subsequent operations. The samtools sort command is used to sort the alignments [5]. The -o flag is used to specify that the output sorted alignments should be written to a file.
+
+The next command converts the sorted BAM file to BED format using the bedtools bamtobed command. The -i flag is used to specify the input file. The -split flag is used to take into account any N operations in the CIGAR string [6], which indicate skipped bases [7], to accommodate alignment data from RNA sequencing experiments. The ">" operator is used to direct the output into a file.
+
+To annotate each overlapping feature in the new BED file with features.bed, the bedtools intersect command may be used [6]. The -a flag is used to specify which file should have every sequence compared, and the -b flag is used to specify the comparison file. The -wao flag is used to specify that all entries in file a should be retained even if not overlapping with features in file b. The ">" operator is used to direct the output into a file, which in this case is annotated_sequences.bed.
+
+```{python q2}
+input_file = "sequences.bam"
+
+import os
+
+# Define function
+def annotate_sam(input_file, features_file):
+  if input_file.endswith(".sam"):
+    bam_path = input_file.replace("sam", "bam")
+    # Compress SAM file
+    os.system(f'samtools view -Sb {input_file} > {bam_path}')
+  else:
+    bam_path = input_file
+    
+  # Sort BAM
+  sorted_path = bam_path.replace(".bam", ".sorted.bam")
+  os.system(f"samtools sort {bam_path} -o {sorted_path}")
+  
+  # Convert BAM to BED, using skip flag to accomodate N operations in CIGAR strings
+  bed_path = bam_path.replace(".bam", ".bed")
+  os.system(f"bedtools bamtobed -i {sorted_path} -split > {bed_path}")
+  
+  # Get overlapping features
+  os.system(f"bedtools intersect -wao -a {bed_path} -b {features_file} > annotated_sequences.bed")
+  
+# Execute
+annotate_sam(input_file, "features.bed")
+```
+
+To obtain an input file to use in the above example execution of the annotate_sam() function, the first search result was downloaded from the ENCODE portal with filters applied for single cell sequencing data and BAM file format, as SAM format was not available in several databases. The search criteria was selected to choose a relatively small file size for the purposes of this assignment. The identifier for the selected file was ENCFF721QNX.
+
+To obtain a features.bed file to use in the above example execution of the annotate_sam() function, the UCSC Table Browser was used to download a BED file with annotation information. The selected Track was HMC, which contains annotations from Homologous Missense Constraint (HMC) Score on PFAM domains, and annotations for the whole human genome were included in the BED download. It is important to note that a 100,000 line limit was applied to the download, but this was not a concern as this file was only used for the purposes of providing an example for code execution. Unneeded header and footer information was removed from the downloaded file to ensure compatibility with bedtools.
+
+![features download](images/features_download.png)
+
+To execute the below Python block of code, the previous code block above must have already been executed successfully, as well as the code block that defined the line_count() function. If the input file path was replaced in the previous code block, a replacement will also need to be made in the execution of line_count for the bed_lines variable below.
+
+The output annotated_sequences.bed in this example contains more entries than the original ENCFF721QNX.bed file because a line is printed for every overlap. For example, we can see that one alignment entry from the original BAM file overlapped with 37 annotations from the features.bed file. The last column is the length of the overlap [6]. In the case of the particular example files selected, the features.bed file only contains genomic coordinates and HMC scores. The particular entry from the original BAM file shown below overlaps with 37 of these intervals, all with a length of 1, showing available HMC scores for specific positions in the genome. Because HMC scores are conceptually defined at the amino acid level [8], we can infer that this aligned read was obtained from a protein-coding region in the genome. A few of the entries show a HMC score (column 9 in the table below) < 0.8, indicating that missense variants are not common at that particular position in the genome and that the position is likely functionally important [8].
+
+```{python analysis2}
+import pandas as pd
+import tabulate
+
+# Count number of lines in BED reads file and annotated file
+bed_lines = line_count("sequences.bed")
+annotated_lines = line_count("annotated_sequences.bed")
+print(f'Number of lines in BED reads file: {bed_lines}. Number of lines in annotated BED file: {annotated_lines}')
+
+# Read only overlaps
+annotated_seqs = pd.read_csv("annotated_sequences.bed", sep='\t', header=None)
+overlaps = annotated_seqs[annotated_seqs[6] != "."]
+# Extract first group of overlaps
+overlaps_1 = overlaps[overlaps[1] == overlaps.iloc[0,1]]
+
+print(overlaps_1.to_markdown(index = False))
+```
+
+# Question 3
+
+Can you obtain at least two mRNA isoforms of TP53 from NCBI or other online resources? Generate a bed file containing both, color them differently and visualize them on UCSC genome browser? Take a screenshot of the visualization.
+
+The below R code block first searches for and prints available databases that may be accessed using the biomaRt package from Bioconductor [9,10]. The useEnsembl() function is then used to connect to the selected database, the genes database. To search for a dataset of human genes, the search term "hsapiens" is used as input to the searchDatasets() function. One result is identified and printed, which shows the name of the dataset and the assembly. The useDataset() function is then used to connect to the selected dataset. Next, the listFilters() is used to list filters that are available to apply to the dataset. The filters list is filtered to only include items containing "type" and "symbol", as the intention was to be able to filter the human genes dataset by biotype and human gene nomenclature (HGNC) symbol [11,12].
+
+To obtain 2 mRNA isoforms of TP53, the human genes dataset was filtered for only records where transcript_biotype is protein_coding [11] and where the HGNC symbol is TP53 [12]. The first 2 distinct results (by ensembl_transcript_id) are selected and printed. To obtain the genomic coordinates of the exons for both transcripts, the human genes dataset was filtered for only records where the ensembl_transcript_id matches one of the selected isoforms. The exon coordinate results are printed.
+
+To write the exon coordinate results to a BED file, the following columns indicated as required by the UCSC Genome Browser documentation were added to the dataset: chrom, chromStart, and chromEnd [13,14]. For the chrom field, which represents the chromosome number, the chromosome number from ENSEMBL was concatenated with "chr" to match the format expected by the UCSC Genome Browser [13,14]. For the chromStart and chromEnd fields, the coordinates from ENSEMBL needed to be converted to a 0-based format. This was done by subtracting 1 from the start position and keeping the end position, as the end position in a BED file is not included in the display [13,14]. The optional itemRgb field was additionally added to allow coloring each isoform differently. To create a proper BED9 file, the additional optional columns from the BED specification between chromEnd and itemRgb were also added [13]. The ENSEMBL transcript ID was used in the name field and the strand was converted into values acceptable in BED format. The score was set to 0 for all entries, as it would not be providing any meaning in the genome browser while itemRbg is being used [14]. The thickStart and thickEnd fields were set to match chromStart and chromEnd, as they were meant to be placeholder columns only and not provide any meaning to the genome browser for this example.
+
+Because usage of the itemRgb requires a corresponding track line attribute which is set to "On" [13,14], the header line with a track name and the itemRgb attribute was written to a new BED file first. Then, a table containing the BED9 columns was appended to the file.
+
+```{r q3}
+library(biomaRt)
+library(dplyr)
+library(DT)
+library(stringr)
+
+# Search for databases
+listEnsembl()
+
+# Connect to database
+ensembl <- useEnsembl(biomart = "genes")
+
+# Search for datasets for human genes
+searchDatasets(mart = ensembl, pattern = "hsapiens")
+
+# Connect to human genes dataset
+human_genes <- useDataset(dataset = "hsapiens_gene_ensembl", mart = ensembl)
+
+# Find available filters for gene symbol and transcript type
+filters <- listFilters(human_genes) %>%
+  filter(str_detect(name, "type") | str_detect(name, "symbol"))
+print(filters)
+
+# Get all protein-coding entries for TP53 gene
+tp53_mrna <- getBM(
+    attributes = c("ensembl_transcript_id", "transcript_biotype", 
+                   "chromosome_name", "strand", "start_position", "end_position", "external_transcript_name"),
+    filters = c("hgnc_symbol", "transcript_biotype"),
+    values = list(hgnc_symbol="TP53", transcript_biotype="protein_coding"),
+    mart = human_genes
+)
+
+# Select 2 unique isoforms
+isoforms <- tp53_mrna %>%
+  distinct(ensembl_transcript_id, .keep_all = TRUE) %>%
+  slice(1:2)
+datatable(isoforms, options = list(scrollX = TRUE))
+
+# Get genomic coordinates of exons
+tp53_exons <- getBM(
+    attributes = c("ensembl_transcript_id", "ensembl_exon_id",
+                   "exon_chrom_start", "exon_chrom_end", "strand", "chromosome_name"),
+    filters = "ensembl_transcript_id",
+    values = isoforms$ensembl_transcript_id,
+    mart = human_genes
+)
+datatable(tp53_exons, options = list(scrollX = TRUE))
+
+# Add BED columns
+tp53_bed <- tp53_exons %>%
+  mutate(
+    # Add needed chromosome prefix
+    chrom = paste0("chr", chromosome_name),
+    # Change position from 1-based to 0-based
+    chromStart = exon_chrom_start - 1,  
+    chromEnd = exon_chrom_end,
+    name = ensembl_transcript_id,
+    # Providing no meaning for this purpose, placeholder only
+    score = 0,
+    # Add correct strand symbol
+    strand = ifelse(strand == 1, "+", "-"),
+    # Providing no meaning for this purpose, placeholders only
+    thickStart = chromStart,
+    thickEnd= chromEnd,
+    # Color each transcript differently 
+    itemRgb = ifelse(ensembl_transcript_id == tp53_exons$ensembl_transcript_id[1], "255,0,0", "0,0,255")
+  ) %>%
+  select(chrom, chromStart, chromEnd, name, score, strand, thickStart, thickEnd, itemRgb)
+
+# Write track line
+bed_file <- "TP53_isoforms.bed"
+writeLines('track name="TP53" itemRgb="On"', con = bed_file)
+# Write BED columns
+write.table(tp53_bed, bed_file, sep = "\t", append=TRUE, quote = FALSE, row.names = FALSE, col.names = FALSE)
+```
+
+To visualize the TP53_isoforms.bed using the [UCSC Genome Browser](https://genome.ucsc.edu/cgi-bin/hgGateway), the Custom Tracks functionality was selected.
+
+![custom tracks functionality](images/custom_tracks_functionality.png)
+
+The GRCh38 assembly was selected to match the assembly of the ENSEMBL dataset in which the TP53 coordinates were obtained from.
+
+![selected assembly](images/selected_assembly.png)
+
+The TP53_isoforms.bed was then uploaded, and the zoom and scroll features of the genome browser were used to capture the below screenshots. Many of the exons, including several in the first screenshot, showed overlap with the RefSeq Curated track, indicating presence in the NCBI RefSeq genes database [15]. However, a few of the exons did not show overlap with the RefSeq Curated track, which could potentially be due to different selection criteria for including entries in the database compared to ENSEMBL [11,15].
+
+![zoom_in_1](images/zoom_in_1.png)
+![refseq_item](images/refseq_item.png)
+
+![zoom_in_2](images/zoom_in_2.png)
+
+![zoom_in_3](images/zoom_in_3.png)
+![zoom_in_4](images/zoom_in_4.png)
+
+![zoom_in_5](images/zoom_in_5.png)
+![zoom_in_6](images/zoom_in_6.png)
+
+The zoom feature of the genome browser was used to capture the following screenshot with all of the exons in TP53_isoforms.bed. The image also shows a large area of overlap between the TP53 gene and phenotype data from the Online Mendelian Inheritance in Man (OMIM), indicating that at least one phenotypic association for the TP53 gene is logged in OMIM [16].
+
+![all_exons](images/all_exons.png)
+When the green overlapping area on the OMIM Genes track is selected, the OMIM entry for TP53 is opened and a table is displayed which includes several associated phenotypes. Sufficient literature is indeed available to document the occurrence of TP53 mutations in breast cancer in about 30% of cases [17,18]. Because TP53 plays roles in several vital cellular processes including regulating cell cycle progression in response to DNA damage [18], it is not surprising to see that TP53 is also associated with other cancerous phenotypes.
+
+![omim_info](images/omim_info.png)
+
+Works Cited:
+
+1. "Query Input and database selection". BLAST Help, https://blast.ncbi.nlm.nih.gov/doc/blast-topics/#query-input-and-database-selection.
+
+2. Cock PJ, Fields CJ, Goto N, Heuer ML, Rice PM (April 2010). "The Sanger FASTQ file format for sequences with quality scores, and the Solexa/Illumina FASTQ variants". Nucleic Acids Research. 38 (6): 1767–71.
+
+3. Thakur M, Brooksbank C, Finn RD, Firth HV, Foreman J, Freeberg M, Gurwitz KT, Harrison M, Hulcoop D, Hunt SE, R Leach A, Levchenko M, Marques D, McDonagh EM, Mithani A, Parkinson H, Perez-Riverol Y, Perova Z, Sarkans U, Tirunagari S, Tzampatzopoulou E, Venkatesan A, Vizcaino JA, Wingfield B, Zdrazil B, McEntyre J. EMBL's European Bioinformatics Institute (EMBL-EBI) in 2024. Nucleic Acids Res. 2025 Jan 6;53(D1):D10-D19.
+
+4. Leinonen R, Akhtar R, Birney E, Bower L, Cerdeno-Tárraga A, Cheng Y, Cleland I, Faruque N, Goodgame N, Gibson R, Hoad G, Jang M, Pakseresht N, Plaister S, Radhakrishnan R, Reddy K, Sobhany S, Ten Hoopen P, Vaughan R, Zalunin V, Cochrane G. The European Nucleotide Archive. Nucleic Acids Res. 2011 Jan;39(Database issue):D28-31.
+
+5. Danecek P, Bonfield JK, Liddle J, Marshall J, Ohan V, Pollard MO, Whitwham A, Keane T, McCarthy SA, Davies RM, Li H. Twelve years of SAMtools and BCFtools. Gigascience. 2021 Feb 16;10(2):giab008.
+
+6. Quinlan AR, Hall IM. BEDTools: a flexible suite of utilities for comparing genomic features. Bioinformatics. 2010 Mar 15;26(6):841-2.
+
+7. Li H, Handsaker B, Wysoker A, Fennell T, Ruan J, Homer N, Marth G, Abecasis G, Durbin R; 1000 Genome Project Data Processing Subgroup. The Sequence Alignment/Map format and SAMtools. Bioinformatics. 2009 Aug 15;25(16):2078-9.
+
+8. Zhang X, Theotokis PI, Li N; SHaRe Investigators; Wright CF, Samocha KE, Whiffin N, Ware JS. Genetic constraint at single amino acid resolution in protein domains improves missense variant prioritisation and gene discovery. Genome Med. 2024 Jul 11;16(1):88.
+
+9. Durinck S, Spellman PT, Birney E, Huber W. Mapping identifiers for the integration of genomic datasets with the R/Bioconductor package biomaRt. Nat Protoc. 2009;4(8):1184-91.
+
+10. Durinck S, Moreau Y, Kasprzyk A, Davis S, De Moor B, Brazma A, Huber W. BioMart and Bioconductor: a powerful link between biological databases and microarray data analysis. Bioinformatics. 2005 Aug 15;21(16):3439-40.
+
+11. Dyer SC, Austine-Orimoloye O, Azov AG, Barba M, Barnes I, Barrera-Enriquez VP, Becker A, Bennett R, Beracochea M, Berry A, Bhai J, et al. Ensembl 2025. Nucleic Acids Res. 2025 Jan 6;53(D1):D948-D957.
+
+12. Bruford EA, Braschi B, Denny P, Jones TEM, Seal RL, Tweedie S. Guidelines for human gene nomenclature. Nat Genet. 2020 Aug;52(8):754-758. 
+
+13. Perez G, Barber GP, Benet-Pages A, Casper J, Clawson H, Diekhans M, Fischer C, Gonzalez JN, Hinrichs AS, Lee CM, Nassar LR, Raney BJ, Speir ML, van Baren MJ, Vaske CJ, Haussler D, Kent WJ, Haeussler M. The UCSC Genome Browser database: 2025 update. Nucleic Acids Res. 2025 Jan 6;53(D1):D1243-D1249.
+
+14. "Data File Formats". UCSC Genome Browser FAQ, https://genome.ucsc.edu/FAQ/FAQformat.html.
+
+15. Goldfarb T, Kodali VK, Pujar S, Brover V, Robbertse B, Farrell CM, Oh DH, Astashyn A, Ermolaeva O, Haddad D, Hlavina W, Hoffman J, Jackson JD, Joardar VS, Kristensen D, Masterson P, McGarvey KM, McVeigh R, Mozes E, Murphy MR, Schafer SS, Souvorov A, Spurrier B, Strope PK, Sun H, Vatsan AR, Wallin C, Webb D, Brister JR, Hatcher E, Kimchi A, Klimke W, Marchler-Bauer A, Pruitt KD, Thibaud-Nissen F, Murphy TD. NCBI RefSeq: reference sequence standards through 25 years of curation and annotation. Nucleic Acids Res. 2025 Jan 6;53(D1):D243-D257.
+
+16. Hamosh A, Scott AF, Amberger JS, Bocchini CA, McKusick VA. Online Mendelian Inheritance in Man (OMIM), a knowledgebase of human genes and genetic disorders. Nucleic Acids Res. 2005 Jan 1;33(Database issue):D514-7.
+
+17. Shahbandi A, Nguyen HD, Jackson JG. TP53 Mutations and Outcomes in Breast Cancer: Reading beyond the Headlines. Trends Cancer. 2020 Feb;6(2):98-110. 
+
+18. Marvalim C, Datta A, Lee SC. Role of p53 in breast cancer progression: An insight into p53 targeted therapy. Theranostics. 2023 Feb 27;13(4):1421-1442.
+
